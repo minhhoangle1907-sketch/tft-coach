@@ -105,6 +105,8 @@ h3{font-size:19px;font-weight:800}
 .carry{display:flex;gap:12px;align-items:center;background:var(--sf2);border-radius:14px;padding:10px}
 .two{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
 @media(min-width:620px){.two{grid-template-columns:auto minmax(0,1fr)}}
+.bgrid{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.bgrid{grid-template-columns:minmax(0,440px) minmax(0,1fr)}}
 .filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
 select,input[type=text]{min-height:44px;font-size:16px;background:var(--sf);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
 </style>
@@ -136,6 +138,7 @@ select,input[type=text]{min-height:44px;font-size:16px;background:var(--sf);bord
 .opt{display:flex;gap:10px;align-items:center;text-align:left;min-height:52px;padding:10px 14px;border-radius:14px;border:1px solid var(--line);background:var(--sf)}
 .opt.ok{border-color:var(--ac);background:#173f45}.opt.no{border-color:var(--hot);background:#40203a}
 .kv{display:grid;grid-template-columns:minmax(0,12em) minmax(0,1fr);gap:6px 14px}
+.kv span{overflow-wrap:anywhere}
 .dlg{position:fixed;inset:auto 0 0 0;max-height:70vh;overflow:auto;background:var(--sf);border-top:1px solid var(--line);border-radius:20px 20px 0 0;padding:18px 16px 24px;z-index:9;box-shadow:0 -10px 40px #0008}
 @media(min-width:900px){.dlg{inset:auto auto 24px 24px;width:420px;border-radius:20px;border:1px solid var(--line)}}
 </style>
@@ -159,8 +162,11 @@ const tname = id => esc((D.traits[id] || {}).vi || (id || '').split('_').pop());
 const compById = id => D.comps.find(c => c.id === id);
 const initials = s => esc(String(s || '?').replace(/[^\p{L}\p{N} ]/gu,'').split(' ').map(w => w[0]).join('').slice(0,2).toUpperCase());
 
+let ICONS = {};
 function img(kind, id, alt){
-  return `<img src="icons/${kind}/${encodeURIComponent(id)}.webp" alt="${esc(alt)}" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'ini',textContent:this.alt.slice(0,2)}))">`;
+  const src = ICONS[kind + '/' + id];
+  if (!src || !/^data:image\/(webp|png);base64,[A-Za-z0-9+/=]+$/.test(src)) return `<span class="ini">${esc(String(alt || '').slice(0, 2))}</span>`;
+  return `<img src="${src}" alt="${esc(alt)}" loading="lazy">`;
 }
 function unit(id, opt = {}){
   const c = ch(id), cost = Math.min(c.cost || 1, 5);
@@ -238,7 +244,7 @@ function viewBuilder(){
   const saved = store.get('mycomps', []);
   const sel = B.units.find(u => u.id === selUnit);
   return `<h2>Tự xếp đội hình</h2><p class="lead">Chọn tướng, gắn đồ, xếp vị trí rồi lưu. Tộc hệ tự đếm theo mốc kích hoạt của patch hiện tại.</p>
-  <div class="two">
+  <div class="bgrid">
     <div class="card"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h3>Bàn cờ</h3><span class="small mut">${B.units.length}/10 tướng</span></div>
       ${board(B.layout, '__b', true)}
       <div class="small mut" style="margin:6px 0">Hàng chờ: chạm tướng để chọn, rồi chạm ô để đặt, hoặc chạm đồ bên dưới để gắn.</div>
@@ -446,11 +452,14 @@ window.addEventListener('hashchange', route);
 async function load(){
   const el = document.getElementById('loading');
   try {
+    const iconsP = fetch('icons.json', {cache: 'no-store'}).then(r => r.ok ? r.json() : {}).catch(() => ({}));
     const res = await fetch('site.json', {cache: 'no-store'});
     const reader = res.body.getReader();
     const chunks = []; let got = 0;
     for (;;){ const {done, value} = await reader.read(); if (done) break; chunks.push(value); got += value.length; el.textContent = `Đang tải dữ liệu… ${Math.round(got / 1024)} KB`; }
     D = JSON.parse(new TextDecoder().decode(await new Blob(chunks).arrayBuffer()));
+    ICONS = await iconsP;
+    D.patch = D.patch || (String(D.cdragon_version || '').match(/^\d+\.\d+/) || [''])[0];
     D.comps = D.comps || []; D.recipes = D.recipes || []; D.components = D.components || []; D.items = D.items || {}; D.item_holders = D.item_holders || {}; D.component_table = D.component_table || {};
     document.getElementById('meta').textContent = `Set ${D.set ?? '?'}${D.set_name ? ' · ' + D.set_name : ''} · patch ${D.patch || '?'} · ${D.riot_id || ''}`;
     route();
