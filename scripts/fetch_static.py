@@ -2,6 +2,7 @@
 
 Writes data/static/set.json. Vietnamese names come from vi_vn.json when it exists; English is the fallback.
 """
+import collections
 import re
 import sys
 
@@ -9,11 +10,24 @@ import requests
 
 from common import CDRAGON, DATA, read_json, set_status, write_json, now_iso
 
-COMPONENTS = [
-    "TFT_Item_BFSword", "TFT_Item_RecurveBow", "TFT_Item_NeedlesslyLargeRod", "TFT_Item_TearOfTheGoddess",
-    "TFT_Item_ChainVest", "TFT_Item_NegatronCloak", "TFT_Item_GiantsBelt", "TFT_Item_SparringGloves",
-    "TFT_Item_Spatula", "TFT_Item_FryingPan",
-]
+SCHEMA = 2  # bump when the extraction logic changes, to force a re-download
+BASE = ["BFSword", "RecurveBow", "NeedlesslyLargeRod", "TearOfTheGoddess", "ChainVest",
+        "NegatronCloak", "GiantsBelt", "SparringGloves", "Spatula", "FryingPan"]
+LEGACY_COMPONENTS = [f"TFT_Item_{b}" for b in BASE]
+
+
+def set_prefix(champs):
+    """Most sets use TFT<n>_ ids, Set 18 uses DA_: take the commonest first token of real champions."""
+    counts = collections.Counter((c.get("apiName") or "").split("_")[0] for c in champs if c.get("traits"))
+    return counts.most_common(1)[0][0] if counts else ""
+
+
+def find_components(items, prefix):
+    by_id = {i.get("apiName"): i for i in items}
+    own = [f"{prefix}_Component_{b}" for b in BASE]
+    if sum(1 for x in own if x in by_id) >= 8:
+        return [x for x in own if x in by_id]
+    return [x for x in LEGACY_COMPONENTS if x in by_id] or LEGACY_COMPONENTS
 
 
 def get_json(url, required=True):
@@ -81,7 +95,8 @@ def main():
     version = meta.get("version") or "unknown"
     old = read_json(DATA / "static" / "set.json")
     force = "--force" in sys.argv
-    if old and old.get("cdragon_version") == version and version != "unknown" and not force:
+    if (old and old.get("cdragon_version") == version and old.get("schema") == SCHEMA
+            and version != "unknown" and not force):
         set_status("static", ok=True, changed=False, version=version, set=old.get("set"))
         print("static data unchanged", version)
         return
@@ -119,7 +134,8 @@ def main():
         })
 
     champions = []
-    prefix = f"TFT{n}_"
+    pfx = set_prefix(sd_en.get("champions", []))
+    prefix = f"{pfx}_"
     for c in sd_en.get("champions", []):
         api = c.get("apiName") or ""
         cost = c.get("cost") or 0
@@ -145,6 +161,8 @@ def main():
             "icon": asset(c.get("squareIcon") or c.get("tileIcon") or c.get("icon")),
         })
 
+    components = find_components(en.get("items", []), pfx)
+    comp_set = set(components)
     items, augments = [], {}
     for it in en.get("items", []):
         api = it.get("apiName") or ""
@@ -154,9 +172,12 @@ def main():
             if api.startswith(prefix) or api.startswith("TFT_Augment"):
                 augments[api] = {"vi": name_vi, "en": it.get("name"), "icon": asset(it.get("icon"))}
             continue
-        if "_Item_" not in api:
+        comp = it.get("composition") or []
+        crafted = len(comp) == 2 and all(x in comp_set for x in comp)
+        own = api.startswith(prefix) and "Consumable" not in api and "Chest" not in api
+        if not (crafted or api in comp_set or own or "_Item_" in api):
             continue
-        rich = api.startswith("TFT_Item_") or api.startswith(prefix)
+        rich = crafted or api in comp_set or own or api.startswith("TFT_Item_")
         items.append({
             "id": api,
             "en": it.get("name"),
@@ -167,22 +188,25 @@ def main():
             "icon": asset(it.get("icon")),
         })
 
+    raw_name = (sd_vi or {}).get("name") or sd_en.get("name") or ""
     out = {
+        "schema": SCHEMA,
         "cdragon_version": version,
         "set": n,
-        "set_name": (sd_vi or {}).get("name") or sd_en.get("name"),
+        "set_name": "" if raw_name.lower().startswith("set") else raw_name,
         "mutator": sd_en.get("mutator"),
+        "prefix": pfx,
         "has_vi": bool(sd_vi),
         "fetched_at": now_iso(),
-        "components": COMPONENTS,
+        "components": components,
         "champions": sorted(champions, key=lambda c: (c["cost"], c["vi"])),
         "traits": sorted(traits, key=lambda t: t["vi"]),
         "items": items,
         "augments": augments,
     }
     write_json(DATA / "static" / "set.json", out)
-    set_status("static", ok=True, changed=True, version=version, set=n,
-               champions=len(champions), traits=len(traits), has_vi=bool(sd_vi))
+    set_status("static", ok=True, changed=True, version=version, set=n, prefix=pfx,
+               champions=len(champions), traits=len(traits), components=len(components), has_vi=bool(sd_vi))
     print(f"set {n}: {len(champions)} champions, {len(traits)} traits, {len(items)} items, vi={bool(sd_vi)}")
 
 

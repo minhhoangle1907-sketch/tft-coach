@@ -28,6 +28,7 @@ def load():
 class Ctx:
     def __init__(self, static):
         self.n = static.get("set")
+        self.prefix = (static.get("prefix") or f"TFT{self.n}") + "_"
         self.champ = {c["id"]: c for c in static.get("champions", [])}
         self.trait = {t["id"]: t for t in static.get("traits", [])}
         self.items = {i["id"]: i for i in static.get("items", [])}
@@ -233,8 +234,7 @@ def recipes(ctx, freq):
             cands = [i for i in ctx.completed if sorted(ctx.items[i]["comp"]) == sorted([a, b])]
             if not cands:
                 continue
-            pref = f"TFT{ctx.n}_"
-            best = max(cands, key=lambda i: (freq.get(i, 0), i.startswith(pref), i.startswith("TFT_Item_")))
+            best = max(cands, key=lambda i: (freq.get(i, 0), i.startswith(ctx.prefix), i.startswith("TFT_Item_")))
             out.append([a, b, best])
     return comps, out
 
