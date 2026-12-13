@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TFT Coach</title>
+<meta name="claude:search" content="Sổ tay huấn luyện Đấu Trường Chân Lý (Teamfight Tactics) cá nhân: thư viện đội hình theo meta, bảng ghép đồ, bàn cờ xếp vị trí, bảng xoay bài tĩnh, xem lại các trận đã chơi và luyện tập trắc nghiệm. Giao diện tối tông tím với ô lục giác, màu viền theo giá tướng. Giống một công cụ team builder và trang thống kê sau trận.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#120f24;--sf:#1c1736;--sf2:#251f47;--line:#342c62;--ink:#f1edff;--mut:#a9a2cc;--ac:#2fd3c6;--hot:#ff5d8f;--gold:#ffc04d;--c1:#9aa4b2;--c2:#18b98c;--c3:#2f86e0;--c4:#c552e6;--c5:#ffb93b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:linear-gradient(180deg,#221a4a,#120f24);padding:18px 16px 0}
+.top{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:flex-end;justify-content:space-between}
+header h1{font-size:clamp(30px,6vw,46px);font-weight:800;letter-spacing:-.01em}
+header h1 b{color:var(--ac)}
+.meta{color:var(--mut);font-size:14px}
+nav{max-width:1240px;margin:14px auto 0;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+nav a{flex:none;padding:12px 14px;border-radius:12px 12px 0 0;color:var(--mut);text-decoration:none;font-weight:600;font-size:15px;min-height:44px}
+nav a.on{background:var(--bg);color:var(--ink)}
+@media(min-width:900px){header{position:sticky;top:0;z-index:5}}
+</style>
+<header>
+  <div class="top">
+    <h1>TFT <b>Coach</b></h1>
+    <div class="meta" id="meta">Đang tải dữ liệu…</div>
+  </div>
+  <nav id="nav">
+    <a href="#doi-hinh">Đội hình</a>
+    <a href="#tu-xep">Tự xếp</a>
+    <a href="#xoay-bai">Xoay bài</a>
+    <a href="#do">Ghép đồ</a>
+    <a href="#tran">Trận của anh</a>
+    <a href="#luyen">Luyện tập</a>
+    <a href="#trang-thai">Trạng thái</a>
+  </nav>
+</header>
+
+<style>
+main{max-width:1240px;margin:0 auto;padding:18px 16px 60px}
+.lead{color:var(--mut);max-width:70ch;margin:4px 0 18px}
+h2{font-size:clamp(24px,4vw,34px);font-weight:800;margin-bottom:6px}
+h3{font-size:19px;font-weight:800}
+.card{background:var(--sf);border:1px solid var(--line);border-radius:18px;padding:16px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr))}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:99px;background:var(--sf2);color:var(--mut);font-size:13px;font-weight:600}
+.pill.ac{color:var(--bg);background:var(--ac)}
+.pill.hot{color:#fff;background:var(--hot)}
+.btn{min-height:44px;padding:8px 16px;border-radius:12px;border:1px solid var(--line);background:var(--sf2);font-weight:600}
+.btn.ac{background:var(--ac);color:var(--bg);border-color:var(--ac)}
+.mut{color:var(--mut)}
+.small{font-size:13px}
+.empty{padding:28px;text-align:center;color:var(--mut);border:1px dashed var(--line);border-radius:18px}
+.u{position:relative;width:52px;height:52px;border-radius:12px;border:3px solid var(--c1);background:var(--sf2);overflow:hidden;flex:none}
+.u img{width:100%;height:100%;object-fit:cover;display:block}
+.u .ini{display:grid;place-items:center;width:100%;height:100%;font-weight:800;font-size:14px}
+.u .st{position:absolute;top:1px;left:2px;font-size:11px;color:var(--gold);font-weight:800;text-shadow:0 1px 2px #000}
+.u.c1{border-color:var(--c1)}.u.c2{border-color:var(--c2)}.u.c3{border-color:var(--c3)}.u.c4{border-color:var(--c4)}.u.c5{border-color:var(--c5)}
+.uw{display:flex;flex-direction:column;align-items:center;gap:3px;width:60px;font-size:12px;text-align:center}
+.uw .nm{line-height:1.15;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;width:100%}
+.it{width:26px;height:26px;border-radius:6px;background:var(--sf2);border:1px solid var(--line);overflow:hidden;flex:none;display:inline-grid;place-items:center;font-size:10px;color:var(--mut)}
+.it img{width:100%;height:100%;display:block}
+.it.lg{width:40px;height:40px}
+.its{display:flex;gap:2px}
+.tr{display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 6px;border-radius:10px;background:var(--sf2);font-size:13px;font-weight:600}
+.tr img{width:20px;height:20px}
+.tr.s1{box-shadow:inset 3px 0 #b07d4f}.tr.s2{box-shadow:inset 3px 0 #b9c4cf}.tr.s3{box-shadow:inset 3px 0 var(--gold)}.tr.s4{box-shadow:inset 3px 0 var(--ac)}
+.bar{height:8px;border-radius:9px;background:var(--sf2);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ac)}
+.stat{display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;align-items:center;font-size:14px}
+.stat b{font-size:15px}
+</style>
+<main id="app"><div class="empty" id="loading">Đang tải dữ liệu…</div></main>
+
+<style>
+.board{--h:min(10.6vw,50px);display:flex;flex-direction:column;padding:6px 0 10px}
+.brow{display:flex;gap:4px}
+.brow+.brow{margin-top:calc(var(--h) * -0.26)}
+.brow.odd{margin-left:calc(var(--h) / 2 + 2px)}
+.hex{width:var(--h);height:calc(var(--h) * 1.1547);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:var(--sf2);position:relative;border:0;padding:0;flex:none}
+.hex.f{background:#2c2556}
+.hex.sel{background:var(--ac)}
+.hex img{position:absolute;inset:3px;width:calc(100% - 6px);height:calc(100% - 6px);object-fit:cover;clip-path:inherit}
+.hex .ini{position:absolute;inset:0;display:grid;place-items:center;font-size:11px;font-weight:800}
+.hex.k1{background:var(--c1)}.hex.k2{background:var(--c2)}.hex.k3{background:var(--c3)}.hex.k4{background:var(--c4)}.hex.k5{background:var(--c5)}
+.blab{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);max-width:calc(var(--h) * 7.6)}
+.comp{display:flex;flex-direction:column;gap:12px}
+.comp .hd{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.comp .nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
+.comp .nums div{background:var(--sf2);border-radius:12px;padding:8px 4px}
+.comp .nums b{display:block;font-size:22px;font-weight:800}
+.carry{display:flex;gap:12px;align-items:center;background:var(--sf2);border-radius:14px;padding:10px}
+.two{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:620px){.two{grid-template-columns:auto minmax(0,1fr)}}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+select,input[type=text]{min-height:44px;font-size:16px;background:var(--sf);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+</style>
+
+<style>
+.recipe{border-collapse:separate;border-spacing:3px}
+.recipe td,.recipe th{padding:0;text-align:center}
+.recipe button{border:0;background:none;padding:0}
+@media(max-width:600px){.recipe .it.lg{width:32px;height:32px}.recipe .it{width:22px;height:22px}}
+.pool{display:flex;flex-wrap:wrap;gap:6px}
+.pool button{border:0;background:none;padding:0}
+.pool .uw{width:56px}
+.bench{display:flex;flex-wrap:wrap;gap:8px;min-height:64px;padding:8px;border-radius:14px;background:var(--sf2)}
+.bench button{border:0;background:none;padding:0}
+.bench .u.sel{outline:3px solid var(--ac);outline-offset:2px}
+.games{display:flex;flex-direction:column;gap:10px}
+.game{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:start}
+.plc{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;font-size:24px;font-weight:800;background:var(--sf2)}
+.plc.t4{background:var(--ac);color:var(--bg)}.plc.p1{background:var(--gold);color:#241a00}.plc.b4{background:#3b2342;color:var(--hot)}
+.flag{color:var(--hot);font-size:14px}
+.review{border-left:3px solid var(--ac);padding:4px 0 4px 12px;margin-top:8px;font-size:15px}
+.tiles{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));margin-bottom:16px}
+.tile{background:var(--sf);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.tile b{display:block;font-size:30px;font-weight:800;line-height:1.1}
+.bars{display:flex;align-items:flex-end;gap:4px;height:90px;padding-top:6px}
+.bars i{flex:1;border-radius:6px 6px 2px 2px;background:var(--ac)}
+.bars i.b{background:var(--hot)}
+.q{display:flex;flex-direction:column;gap:10px;max-width:640px}
+.opt{display:flex;gap:10px;align-items:center;text-align:left;min-height:52px;padding:10px 14px;border-radius:14px;border:1px solid var(--line);background:var(--sf)}
+.opt.ok{border-color:var(--ac);background:#173f45}.opt.no{border-color:var(--hot);background:#40203a}
+.kv{display:grid;grid-template-columns:minmax(0,12em) minmax(0,1fr);gap:6px 14px}
+.dlg{position:fixed;inset:auto 0 0 0;max-height:70vh;overflow:auto;background:var(--sf);border-top:1px solid var(--line);border-radius:20px 20px 0 0;padding:18px 16px 24px;z-index:9;box-shadow:0 -10px 40px #0008}
+@media(min-width:900px){.dlg{inset:auto auto 24px 24px;width:420px;border-radius:20px;border:1px solid var(--line)}}
+</style>
+<div id="dlg" class="dlg" hidden></div>
+
+<script>
+{
+const app = document.getElementById('app');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {
+  get(k, d){ try { const v = localStorage.getItem('tftc:' + k); return v == null ? d : JSON.parse(v); } catch(e){ return d; } },
+  set(k, v){ try { localStorage.setItem('tftc:' + k, JSON.stringify(v)); } catch(e){} }
+};
+let D = null;
+const ROWS = 4, COLS = 7;
+
+const ch = id => (D.champions[id] || {});
+const cname = id => esc(ch(id).vi || (id || '').split('_').pop());
+const iname = id => esc((D.items[id] || {}).vi || (id || '').replace(/^TFT\d*_Item_/, ''));
+const tname = id => esc((D.traits[id] || {}).vi || (id || '').split('_').pop());
+const compById = id => D.comps.find(c => c.id === id);
+const initials = s => esc(String(s || '?').replace(/[^\p{L}\p{N} ]/gu,'').split(' ').map(w => w[0]).join('').slice(0,2).toUpperCase());
+
+function img(kind, id, alt){
+  return `<img src="icons/${kind}/${encodeURIComponent(id)}.webp" alt="${esc(alt)}" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'ini',textContent:this.alt.slice(0,2)}))">`;
+}
+function unit(id, opt = {}){
+  const c = ch(id), cost = Math.min(c.cost || 1, 5);
+  const items = (opt.items || []).map(i => `<span class="it" title="${iname(i)}">${img('i', i, (D.items[i]||{}).vi || i)}</span>`).join('');
+  return `<div class="uw"><div class="u c${cost}${opt.sel ? ' sel' : ''}">${img('c', id, c.vi || id)}${opt.star ? `<span class="st">${'★'.repeat(opt.star)}</span>` : ''}</div>${items ? `<div class="its">${items}</div>` : ''}${opt.noname ? '' : `<span class="nm">${cname(id)}</span>`}</div>`;
+}
+function item(id, lg){ return `<span class="it${lg ? ' lg' : ''}" title="${iname(id)}">${img('i', id, (D.items[id]||{}).vi || id)}</span>`; }
+function traitTier(id, n){
+  const fx = (D.traits[id] || {}).fx || [];
+  let style = 0;
+  for (const [mn, , st] of fx) if (n >= mn) style = st;
+  return style;
+}
+function trait(id, n, style){
+  return `<span class="tr s${style ?? traitTier(id, n)}">${img('t', id, (D.traits[id]||{}).vi || id)}${n ? `<b>${n}</b>` : ''} ${tname(id)}</span>`;
+}
+
+function board(layout, key, editable){
+  const at = {};
+  for (const [u, r, c] of layout) at[r + ',' + c] = u;
+  let h = '<div class="blab"><span>Hàng đầu · phía đối thủ</span></div><div class="board">';
+  for (let r = 0; r < ROWS; r++){
+    h += `<div class="brow${r % 2 ? ' odd' : ''}">`;
+    for (let c = 0; c < COLS; c++){
+      const u = at[r + ',' + c];
+      const cost = u ? Math.min(ch(u).cost || 1, 5) : 0;
+      h += `<button class="hex${u ? ' f k' + cost : ''}" data-b="${esc(key)}" data-r="${r}" data-c="${c}" aria-label="${u ? cname(u) : 'Ô trống'}" ${editable ? '' : 'tabindex="-1"'}>${u ? img('c', u, ch(u).vi || u) : ''}</button>`;
+    }
+    h += '</div>';
+  }
+  return h + '</div><div class="blab"><span>Hàng sau</span></div>';
+}
+
+/* ---------- Đội hình (meta) ---------- */
+function layoutFor(comp){ return store.get('layout:' + comp.id, comp.layout); }
+function compCard(c){
+  const lay = layoutFor(c);
+  const piv = (c.pivots || []).map(p => { const t = compById(p.id); return t ? `<a class="pill" href="#c-${encodeURIComponent(t.id)}">${esc(t.name)} · giữ ${Math.round(p.item_overlap*100)}% đồ</a>` : ''; }).join('');
+  return `<article class="card comp" id="c-${esc(c.id)}">
+    <div class="hd"><div><h3>${esc(c.name)}</h3><div class="row small mut" style="margin-top:4px"><span class="pill ${c.style === 'Reroll' ? 'hot' : 'ac'}">${esc(c.style)}</span><span>cấp ${esc(c.level)} · ${esc(c.n)} bàn cờ mẫu</span></div></div></div>
+    <div class="nums"><div><b>${c.avg.toFixed(2)}</b><span class="small mut">hạng TB</span></div><div><b>${Math.round(c.top4)}%</b><span class="small mut">top 4</span></div><div><b>${c.freq}%</b><span class="small mut">độ phổ biến</span></div></div>
+    <div class="carry">${unit(c.carry, {star: Math.round(c.carry_star), noname: true})}<div><div class="small mut">Carry chính</div><b>${cname(c.carry)}</b><div class="row" style="margin-top:6px">${c.bis.map(i => item(i, true)).join('')}${c.alt_items.length ? `<span class="small mut">hoặc</span>${c.alt_items.map(i => item(i)).join('')}` : ''}</div></div></div>
+    ${c.second ? `<div class="row small"><span class="mut">Cầm đồ phụ:</span> <b>${cname(c.second)}</b> ${c.second_items.map(i => item(i)).join('')}</div>` : ''}
+    <div><div class="small mut" style="margin-bottom:6px">Tướng chính</div><div class="row">${c.core.map(u => unit(u)).join('')}</div>${c.flex.length ? `<div class="small mut" style="margin:8px 0 6px">Linh hoạt</div><div class="row">${c.flex.map(u => unit(u)).join('')}</div>` : ''}</div>
+    <div class="two"><div>${board(lay, c.id, true)}</div><div class="small mut">Chạm một tướng rồi chạm ô khác để đổi chỗ. Vị trí anh chỉnh được lưu trên trình duyệt này.<div class="row" style="margin-top:8px"><button class="btn" data-reset="${esc(c.id)}">Về vị trí gợi ý</button></div></div></div>
+    ${piv ? `<div><div class="small mut" style="margin-bottom:6px">Bị tranh bài thì chuyển sang</div><div class="row">${piv}</div></div>` : ''}
+  </article>`;
+}
+function viewComps(){
+  if (!D.comps.length) return `<h2>Đội hình</h2>${noMeta()}`;
+  const traits = [...new Set(D.comps.map(c => c.trait))];
+  const f = store.get('f:trait', '');
+  const list = D.comps.filter(c => !f || c.trait === f || c.core.some(u => (ch(u).traits || []).includes(f)));
+  return `<h2>Đội hình mạnh ở server VN</h2><p class="lead">Tổng hợp từ ${esc(D.meta_matches)} trận rank của top Thách Đấu/Đại Cao Thủ/Cao Thủ VN, patch ${esc(D.patch || '?')}. Xếp theo hạng trung bình (thấp là tốt).</p>
+  <div class="filters"><select id="ftrait" aria-label="Lọc theo tộc hệ"><option value="">Mọi tộc hệ</option>${traits.map(t => `<option value="${esc(t)}"${t === f ? ' selected' : ''}>${tname(t)}</option>`).join('')}</select></div>
+  <div class="grid">${list.map(compCard).join('')}</div>`;
+}
+function noMeta(){
+  const st = (D.status || {}).matches || {};
+  return `<div class="empty">Chưa có dữ liệu meta. ${st.ok === false ? 'Lý do: ' + esc(st.error || '') + '. ' : ''}Phần này tự xuất hiện sau lần đồng bộ đầu tiên có key Riot. Trong lúc chờ, anh dùng được tab Tự xếp và Ghép đồ.</div>`;
+}
+
+/* ---------- Tự xếp ---------- */
+let B = store.get('builder', {name: '', units: [], layout: []});
+let selUnit = null;
+function saveB(){ store.set('builder', B); }
+function builderTraits(){
+  const cnt = {};
+  for (const id of new Set(B.units.map(u => u.id))) for (const t of ch(id).traits || []) cnt[t] = (cnt[t] || 0) + 1;
+  return Object.entries(cnt).sort((a, b) => traitTier(b[0], b[1]) - traitTier(a[0], a[1]) || b[1] - a[1]);
+}
+function viewBuilder(){
+  const fc = store.get('f:cost', 0), ft = store.get('f:btrait', '');
+  const champs = Object.entries(D.champions).filter(([id, c]) => (!fc || c.cost === fc) && (!ft || (c.traits || []).includes(ft))).sort((a, b) => a[1].cost - b[1].cost || a[1].vi.localeCompare(b[1].vi, 'vi'));
+  const saved = store.get('mycomps', []);
+  const sel = B.units.find(u => u.id === selUnit);
+  return `<h2>Tự xếp đội hình</h2><p class="lead">Chọn tướng, gắn đồ, xếp vị trí rồi lưu. Tộc hệ tự đếm theo mốc kích hoạt của patch hiện tại.</p>
+  <div class="two">
+    <div class="card"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h3>Bàn cờ</h3><span class="small mut">${B.units.length}/10 tướng</span></div>
+      ${board(B.layout, '__b', true)}
+      <div class="small mut" style="margin:6px 0">Hàng chờ: chạm tướng để chọn, rồi chạm ô để đặt, hoặc chạm đồ bên dưới để gắn.</div>
+      <div class="bench">${B.units.map(u => `<button data-pick="${esc(u.id)}" aria-label="Chọn ${cname(u.id)}">${unit(u.id, {items: u.items, sel: u.id === selUnit})}</button>`).join('') || '<span class="small mut">Chưa có tướng</span>'}</div>
+      ${sel ? `<div class="row" style="margin-top:10px"><b>${cname(sel.id)}</b><button class="btn" data-rmunit="${esc(sel.id)}">Bỏ tướng</button><button class="btn" data-clritems="${esc(sel.id)}">Gỡ đồ</button></div>
+        <div class="small mut" style="margin:8px 0 4px">Gắn đồ (tối đa 3)</div><div class="row">${D.recipes.map(r => `<button class="it lg" style="padding:0;border:0" data-give="${esc(r[2])}" title="${iname(r[2])}">${img('i', r[2], (D.items[r[2]]||{}).vi || r[2])}</button>`).join('')}</div>` : ''}
+      <div style="margin-top:12px"><div class="small mut" style="margin-bottom:6px">Tộc hệ</div><div class="row">${builderTraits().map(([t, n]) => trait(t, n)).join('') || '<span class="small mut">—</span>'}</div></div>
+      <div class="row" style="margin-top:14px"><input type="text" id="bname" placeholder="Tên đội hình" value="${esc(B.name)}" aria-label="Tên đội hình"><button class="btn ac" id="bsave">Lưu</button><button class="btn" id="bclear">Xóa bàn</button></div>
+      ${saved.length ? `<div style="margin-top:12px"><div class="small mut" style="margin-bottom:6px">Đã lưu</div><div class="row">${saved.map((s, i) => `<span class="pill"><button style="border:0;background:none;padding:6px 0" data-load="${i}">${esc(s.name || 'Không tên')}</button><button style="border:0;background:none;padding:6px" data-del="${i}" aria-label="Xóa ${esc(s.name)}">×</button></span>`).join('')}</div></div>` : ''}
+    </div>
+    <div class="card"><h3 style="margin-bottom:10px">Kho tướng</h3>
+      <div class="filters"><select id="fcost" aria-label="Lọc theo giá"><option value="0">Mọi giá</option>${[1,2,3,4,5].map(n => `<option value="${n}"${n === fc ? ' selected' : ''}>${n} vàng</option>`).join('')}</select>
+      <select id="fbtrait" aria-label="Lọc theo tộc hệ"><option value="">Mọi tộc hệ</option>${Object.entries(D.traits).sort((a,b)=>a[1].vi.localeCompare(b[1].vi,'vi')).map(([id, t]) => `<option value="${esc(id)}"${id === ft ? ' selected' : ''}>${esc(t.vi)}</option>`).join('')}</select></div>
+      <div class="pool">${champs.map(([id]) => `<button data-add="${esc(id)}" aria-label="Thêm ${cname(id)}">${unit(id)}</button>`).join('')}</div>
+    </div>
+  </div>`;
+}
+
+/* ---------- Xoay bài ---------- */
+function viewPivots(){
+  if (!D.comps.length) return `<h2>Xoay bài</h2>${noMeta()}`;
+  const rows = D.components.map(cp => {
+    const list = (D.component_table[cp] || []).map(r => { const c = compById(r.id); return c ? `<a class="pill" href="#c-${encodeURIComponent(c.id)}">${esc(c.name)}</a>` : ''; }).join('');
+    return `<div class="card row" style="align-items:flex-start;flex-wrap:nowrap">${item(cp, true)}<div><b>${iname(cp)}</b><div class="row" style="margin-top:6px">${list || '<span class="small mut">Ít đội hình meta dùng</span>'}</div></div></div>`;
+  }).join('');
+  const piv = D.comps.map(c => `<div class="card"><b>${esc(c.name)}</b><div class="small mut" style="margin:4px 0 8px">Khi bị tranh, các hướng giữ được nhiều đồ nhất</div><div class="row">${(c.pivots || []).map(p => { const t = compById(p.id); return t ? `<a class="pill" href="#c-${encodeURIComponent(t.id)}">${esc(t.name)} · ${Math.round(p.item_overlap*100)}% đồ</a>` : ''; }).join('') || '<span class="small mut">—</span>'}</div></div>`).join('');
+  return `<h2>Bảng xoay bài</h2><p class="lead">Bảng tĩnh, soạn sẵn trước trận từ dữ liệu patch. Anh tự quan sát sảnh và tự quyết, bảng chỉ để tra.</p>
+  <h3 style="margin:8px 0 10px">Đồ khởi đầu hợp với đội hình nào</h3><div class="grid">${rows}</div>
+  <h3 style="margin:22px 0 10px">Lối thoát khi bị tranh bài</h3><div class="grid">${piv}</div>`;
+}
+
+/* ---------- Ghép đồ ---------- */
+function viewItems(){
+  const comps = D.components;
+  const map = {};
+  for (const [a, b, it] of D.recipes){ map[a + '|' + b] = it; map[b + '|' + a] = it; }
+  let t = `<table class="recipe"><tr><th></th>${comps.map(c => `<th>${item(c)}</th>`).join('')}</tr>`;
+  for (const a of comps){
+    t += `<tr><th>${item(a)}</th>${comps.map(b => { const it = map[a + '|' + b]; return `<td>${it ? `<button data-item="${esc(it)}" aria-label="${iname(it)}">${item(it, true)}</button>` : ''}</td>`; }).join('')}</tr>`;
+  }
+  t += '</table>';
+  return `<h2>Bảng ghép đồ</h2><p class="lead">Hàng × cột là hai mảnh ghép. Chạm một món để xem công dụng và tướng hay cầm nó trong các bàn cờ top 4 của top VN.</p><div class="card scroll">${t}</div>`;
+}
+function showItem(id){
+  const it = D.items[id] || {};
+  const holders = (D.item_holders[id] || []).map(([u, k]) => unit(u)).join('');
+  const dlg = document.getElementById('dlg');
+  dlg.innerHTML = `<div class="row" style="justify-content:space-between;flex-wrap:nowrap"><div class="row" style="flex-wrap:nowrap">${item(id, true)}<h3>${iname(id)}</h3></div><button class="btn" id="dclose">Đóng</button></div>
+    <div class="row small mut" style="margin:10px 0">${(it.comp || []).map(c => item(c) + ' ' + iname(c)).join(' + ')}</div>
+    <p style="white-space:pre-line;margin:0 0 12px">${esc(it.desc || '')}</p>
+    ${holders ? `<div class="small mut" style="margin-bottom:6px">Hay cầm trong bàn cờ top 4</div><div class="row">${holders}</div>` : ''}`;
+  dlg.hidden = false;
+  document.getElementById('dclose').focus();
+}
+
+/* ---------- Trận của anh ---------- */
+const fmtDate = t => { const d = new Date(t); return isNaN(d) ? '' : d.toLocaleString('vi-VN', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'}); };
+function viewGames(){
+  const me = D.me || {games: [], summary: {}};
+  const s = me.summary || {};
+  if (!me.games.length){
+    const st = (D.status || {}).matches || {};
+    return `<h2>Trận của anh</h2><div class="empty">Chưa có trận nào của ${esc(D.riot_id)}. ${st.error ? 'Lý do: ' + esc(st.error) + '.' : ''} Khi key Riot được duyệt và dán vào GitHub Secrets, các trận sẽ tự về sau mỗi 3 giờ.</div>`;
+  }
+  const last = me.games.filter(g => g.ranked).slice(0, 20).reverse();
+  const bars = last.map(g => `<i class="${g.pl > 4 ? 'b' : ''}" style="height:${(9 - g.pl) / 8 * 100}%" title="Hạng ${g.pl}"></i>`).join('');
+  const comps = (s.by_comp || []).slice(0, 8).map(b => { const c = compById(b.id); const nm = c ? esc(c.name) : esc('Khác · ' + cname(b.id.split('|')[1])); return `<span>${nm}</span><div class="bar"><i style="width:${(8 - b.avg) / 7 * 100}%"></i></div><b>${b.avg.toFixed(1)} · ${b.n} ván</b>`; }).join('');
+  const games = me.games.slice(0, 30).map(g => {
+    const c = compById(g.comp);
+    const cls = g.pl === 1 ? 'p1' : g.pl <= 4 ? 't4' : 'b4';
+    const carryU = g.u.find(u => u[0] === g.carry);
+    return `<article class="card game"><div class="plc ${cls}">${g.pl}</div><div>
+      <div class="row" style="justify-content:space-between"><b>${c ? esc(c.name) : (g.carry ? 'Carry ' + cname(g.carry) : 'Đội hình lẻ')}</b><span class="small mut">${fmtDate(g.t)} · ${g.ranked ? 'Rank' : 'Thường'} · cấp ${esc(g.lv)} · vòng ${esc(g.stage)}</span></div>
+      <div class="row" style="margin-top:8px">${g.u.slice().sort((a, b) => (ch(b[0]).cost || 0) - (ch(a[0]).cost || 0)).map(u => unit(u[0], {star: u[1], items: u[2], noname: true})).join('')}</div>
+      ${g.aug.length ? `<div class="small mut" style="margin-top:6px">Nâng cấp: ${g.aug.map(a => esc(D.augments[a] || a)).join(', ')}</div>` : ''}
+      ${g.contested.length ? `<div class="small" style="margin-top:6px">Tranh bài với: ${g.contested.map(x => x.n && !x.n.startsWith('Đối thủ') ? `${esc(x.n)} (hạng ${esc(x.pl)})` : `đối thủ hạng ${esc(x.pl)}`).join(', ')}</div>` : ''}
+      ${g.flags.map(f => `<div class="flag">${esc(f)}</div>`).join('')}
+      ${g.review ? `<div class="review">${esc(g.review.text || '')}${(g.review.points || []).length ? `<ul style="margin:6px 0 0;padding-left:18px">${g.review.points.map(p => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}</div>` : ''}
+    </div></article>`;
+  }).join('');
+  const rk = me.rank || [];
+  const lastRank = rk[rk.length - 1];
+  return `<h2>${s.avg20 != null ? `Hạng trung bình 20 ván gần nhất: ${s.avg20.toFixed(2)}` : 'Trận của anh'}</h2>
+  <p class="lead">${esc(D.riot_id)}${lastRank ? ` · ${esc(lastRank.tier)} ${esc(lastRank.rank)} ${esc(lastRank.lp)} LP` : ''}. Phân tích chỉ dùng dữ liệu sau trận.</p>
+  <div class="tiles"><div class="tile"><b>${s.top4_20 ?? '–'}%</b><span class="small mut">top 4 (20 ván)</span></div><div class="tile"><b>${s.firsts ?? 0}</b><span class="small mut">lần về nhất</span></div><div class="tile"><b>${s.contested_rate ?? '–'}%</b><span class="small mut">ván bị ≥2 người tranh bài</span></div><div class="tile"><b>${s.ranked}</b><span class="small mut">ván rank đã ghi</span></div></div>
+  <div class="two" style="margin-bottom:16px"><div class="card" style="min-width:min(100%,320px)"><h3>20 ván rank gần nhất</h3><div class="bars">${bars}</div><div class="small mut">Cột cao là hạng tốt; hồng là ngoài top 4.</div></div>
+  <div class="card"><h3 style="margin-bottom:10px">Theo đội hình</h3><div class="stat">${comps}</div></div></div>
+  <div class="games">${games}</div>`;
+}
+
+/* ---------- Luyện tập ---------- */
+let Q = null;
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const shuffle = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(v => v[1]);
+function makeQ(){
+  const kinds = ['recipe'];
+  if (D.comps.length >= 4) kinds.push('bis', 'pivot');
+  if ((D.practice || []).length) kinds.push('own');
+  const k = pick(kinds);
+  if (k === 'recipe'){
+    const r = pick(D.recipes);
+    const wrong = shuffle(D.recipes.filter(x => x[2] !== r[2])).slice(0, 3);
+    return {k, title: `${iname(r[2])} ghép từ hai món nào?`, icon: item(r[2], true), opts: shuffle([r, ...wrong].map(x => ({ok: x === r, html: item(x[0]) + item(x[1]) + ' ' + iname(x[0]) + ' + ' + iname(x[1])}))), why: `${iname(r[2])} = ${iname(r[0])} + ${iname(r[1])}.`};
+  }
+  if (k === 'bis'){
+    const c = pick(D.comps.filter(c => c.bis.length));
+    const ok = pick(c.bis);
+    const pool = D.recipes.map(r => r[2]).filter(i => !c.bis.includes(i) && !c.alt_items.includes(i));
+    const wrong = shuffle(pool).slice(0, 3);
+    return {k, title: `Đội hình ${esc(c.name)}: món nào thuộc bộ đồ chuẩn của ${cname(c.carry)}?`, icon: unit(c.carry, {noname: true}), opts: shuffle([ok, ...wrong].map(i => ({ok: i === ok, html: item(i) + ' ' + iname(i)}))), why: `Bộ đồ chuẩn: ${c.bis.map(iname).join(', ')}.`};
+  }
+  const own = k === 'own' ? pick(D.practice) : null;
+  const c = own ? compById(own.comp) : pick(D.comps.filter(c => (c.pivots || []).length));
+  if (!c || !(c.pivots || []).length) return makeQ();
+  const ans = c.pivots[0].id;
+  const wrong = shuffle(D.comps.filter(x => x.id !== c.id && !c.pivots.some(p => p.id === x.id))).slice(0, 3).map(x => x.id);
+  const g = own ? (D.me.games.find(x => x.id === own.game) || {}) : null;
+  const title = own ? `Trận ${fmtDate(g.t)} anh chơi ${esc(c.name)}, về hạng ${esc(g.pl)} và bị ${esc(own.contested)} người tranh. Hướng nào giữ được nhiều đồ nhất?` : `Đang chơi ${esc(c.name)} thì bị tranh bài. Hướng nào giữ được nhiều đồ nhất?`;
+  return {k, title, icon: unit(c.carry, {noname: true}), opts: shuffle([ans, ...wrong].map(id => { const t = compById(id); return {ok: id === ans, html: unit(t.carry, {noname: true}) + ' ' + esc(t.name)}; })), why: `${esc(compById(ans).name)} dùng chung ${Math.round(c.pivots[0].item_overlap * 100)}% mảnh ghép với đồ của carry hiện tại.`};
+}
+function viewPractice(){
+  if (!D.recipes.length) return `<h2>Luyện tập</h2><div class="empty">Chưa có dữ liệu patch.</div>`;
+  if (!Q) Q = makeQ();
+  const sc = store.get('score', {ok: 0, all: 0});
+  return `<h2>Luyện tập</h2><p class="lead">Câu hỏi lấy từ dữ liệu patch và từ chính các trận anh thua. Đúng ${sc.ok}/${sc.all} câu.</p>
+  <div class="q card"><div class="row" style="flex-wrap:nowrap">${Q.icon}<b>${Q.title}</b></div>
+  ${Q.opts.map((o, i) => `<button class="opt${Q.done ? (o.ok ? ' ok' : (Q.chosen === i ? ' no' : '')) : ''}" data-ans="${i}" ${Q.done ? 'disabled' : ''}>${o.html}</button>`).join('')}
+  ${Q.done ? `<p class="mut" style="margin:0">${Q.why}</p><div class="row"><button class="btn ac" id="qnext">Câu tiếp</button></div>` : ''}</div>`;
+}
+
+/* ---------- Trạng thái ---------- */
+function viewStatus(){
+  const st = D.status || {};
+  const line = (k, label) => { const s = st[k] || {}; return `<span>${label}</span><span>${s.ok === false ? `<span class="pill hot">Lỗi</span> ${esc(s.error || '')}` : s.at ? `<span class="pill ac">OK</span> ${esc(fmtDate(s.at))}` : '<span class="pill">Chưa chạy</span>'}</span>`; };
+  return `<h2>Trạng thái dữ liệu</h2><p class="lead">GitHub tự đồng bộ mỗi 3 giờ; trang này được cập nhật mỗi đêm và mỗi khi có patch mới.</p>
+  <div class="card kv">${line('static', 'Dữ liệu patch')}${line('matches', 'Trận của anh')}${line('meta', 'Mẫu top VN')}
+  <span>Set</span><span>${esc(D.set)} · ${esc(D.set_name || '')}</span><span>Phiên bản dữ liệu</span><span>${esc(D.cdragon_version || '')}</span>
+  <span>Mẫu meta</span><span>${esc(D.meta_matches)} trận · ${esc(D.meta_boards)} bàn cờ · patch ${esc(D.patch || '?')}</span><span>Trang dựng lúc</span><span>${esc(fmtDate(D.generated_at))}</span></div>
+  <p class="small mut" style="margin-top:16px">Ứng dụng chỉ đọc API chính thức của Riot sau trận và dữ liệu tĩnh của patch. Không overlay, không đọc client, không phân tích đối thủ trong lúc đang chơi.</p>`;
+}
+
+/* ---------- Router & events ---------- */
+const VIEWS = {'doi-hinh': viewComps, 'tu-xep': viewBuilder, 'xoay-bai': viewPivots, 'do': viewItems, 'tran': viewGames, 'luyen': viewPractice, 'trang-thai': viewStatus};
+let pendingSel = null;
+function route(){
+  let h = location.hash.slice(1);
+  let anchor = null;
+  if (h.startsWith('c-')){ anchor = h; h = 'doi-hinh'; }
+  if (!VIEWS[h]) h = 'doi-hinh';
+  document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + h));
+  document.getElementById('dlg').hidden = true;
+  app.innerHTML = VIEWS[h]();
+  pendingSel = null;
+  if (anchor){ const el = document.getElementById(decodeURIComponent(anchor)); if (el) el.scrollIntoView(); } else window.scrollTo(0, 0);
+}
+function rerender(){ const y = window.scrollY; route(); window.scrollTo(0, y); }
+
+app.addEventListener('change', e => {
+  const t = e.target;
+  if (t.id === 'ftrait'){ store.set('f:trait', t.value); rerender(); }
+  if (t.id === 'fcost'){ store.set('f:cost', +t.value); rerender(); }
+  if (t.id === 'fbtrait'){ store.set('f:btrait', t.value); rerender(); }
+});
+app.addEventListener('input', e => { if (e.target.id === 'bname'){ B.name = e.target.value; saveB(); } });
+app.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  const d = b.dataset;
+  if (d.b !== undefined){
+    const key = d.b, r = +d.r, c = +d.c;
+    if (key === '__b'){
+      if (selUnit){ B.layout = B.layout.filter(x => x[0] !== selUnit && !(x[1] === r && x[2] === c)); B.layout.push([selUnit, r, c]); saveB(); rerender(); return; }
+      const at = B.layout.find(x => x[1] === r && x[2] === c);
+      if (at){ selUnit = at[0]; rerender(); }
+      return;
+    }
+    const comp = compById(key); if (!comp) return;
+    let lay = layoutFor(comp).map(x => x.slice());
+    const at = lay.find(x => x[1] === r && x[2] === c);
+    if (!pendingSel){ if (at){ pendingSel = {key, r, c}; b.classList.add('sel'); } return; }
+    if (pendingSel.key === key){
+      const from = lay.find(x => x[1] === pendingSel.r && x[2] === pendingSel.c);
+      if (from && !(pendingSel.r === r && pendingSel.c === c)){ if (at){ at[1] = pendingSel.r; at[2] = pendingSel.c; } from[1] = r; from[2] = c; store.set('layout:' + key, lay); }
+    }
+    pendingSel = null; rerender(); return;
+  }
+  if (d.reset){ store.set('layout:' + d.reset, null); try { localStorage.removeItem('tftc:layout:' + d.reset); } catch(e){} rerender(); return; }
+  if (d.add){ if (B.units.length < 10 && !B.units.some(u => u.id === d.add)){ B.units.push({id: d.add, items: []}); selUnit = d.add; saveB(); rerender(); } return; }
+  if (d.pick){ selUnit = selUnit === d.pick ? null : d.pick; rerender(); return; }
+  if (d.rmunit){ B.units = B.units.filter(u => u.id !== d.rmunit); B.layout = B.layout.filter(x => x[0] !== d.rmunit); selUnit = null; saveB(); rerender(); return; }
+  if (d.clritems){ const u = B.units.find(u => u.id === d.clritems); if (u){ u.items = []; saveB(); rerender(); } return; }
+  if (d.give){ const u = B.units.find(u => u.id === selUnit); if (u && u.items.length < 3){ u.items.push(d.give); saveB(); rerender(); } return; }
+  if (b.id === 'bsave'){ const list = store.get('mycomps', []); list.push(JSON.parse(JSON.stringify(B))); store.set('mycomps', list); rerender(); return; }
+  if (b.id === 'bclear'){ B = {name: '', units: [], layout: []}; selUnit = null; saveB(); rerender(); return; }
+  if (d.load !== undefined){ const s = store.get('mycomps', [])[+d.load]; if (s){ B = JSON.parse(JSON.stringify(s)); selUnit = null; saveB(); rerender(); } return; }
+  if (d.del !== undefined){ const list = store.get('mycomps', []); list.splice(+d.del, 1); store.set('mycomps', list); rerender(); return; }
+  if (d.item){ showItem(d.item); return; }
+  if (d.ans !== undefined && Q && !Q.done){ Q.done = true; Q.chosen = +d.ans; const sc = store.get('score', {ok: 0, all: 0}); sc.all++; if (Q.opts[+d.ans].ok) sc.ok++; store.set('score', sc); rerender(); return; }
+  if (b.id === 'qnext'){ Q = makeQ(); rerender(); return; }
+});
+document.getElementById('dlg').addEventListener('click', e => { if (e.target.id === 'dclose') document.getElementById('dlg').hidden = true; });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') document.getElementById('dlg').hidden = true; });
+window.addEventListener('hashchange', route);
+
+async function load(){
+  const el = document.getElementById('loading');
+  try {
+    const res = await fetch('site.json', {cache: 'no-store'});
+    const reader = res.body.getReader();
+    const chunks = []; let got = 0;
+    for (;;){ const {done, value} = await reader.read(); if (done) break; chunks.push(value); got += value.length; el.textContent = `Đang tải dữ liệu… ${Math.round(got / 1024)} KB`; }
+    D = JSON.parse(new TextDecoder().decode(await new Blob(chunks).arrayBuffer()));
+    D.comps = D.comps || []; D.recipes = D.recipes || []; D.components = D.components || []; D.items = D.items || {}; D.item_holders = D.item_holders || {}; D.component_table = D.component_table || {};
+    document.getElementById('meta').textContent = `Set ${D.set ?? '?'}${D.set_name ? ' · ' + D.set_name : ''} · patch ${D.patch || '?'} · ${D.riot_id || ''}`;
+    route();
+  } catch(err){
+    el.textContent = 'Không tải được dữ liệu: ' + err.message;
+  }
+}
+load();
+}
+</script>
+</body>
+</html>

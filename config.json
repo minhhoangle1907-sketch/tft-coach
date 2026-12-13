@@ -1,0 +1,16 @@
+{
+  "riot_id": {"game_name": "sRiOs", "tag_line": "vn2"},
+  "account_cluster": "asia",
+  "match_cluster": "sea",
+  "platform": "vn2",
+  "my_match_count": 60,
+  "meta": {
+    "top_players": 120,
+    "matches_per_player": 8,
+    "max_matches": 350,
+    "lookback_days": 6,
+    "refresh_days": 3,
+    "min_group_size": 10
+  },
+  "ranked_queue_ids": [1100]
+}
