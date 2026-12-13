@@ -1,4 +1,6 @@
-"""Assemble the publishable page folder: index.html + site.json + icons/ (used by the Claude publish step)."""
+"""Assemble the publishable page folder: index.html + site.json + icons.json (used by the Claude publish step)."""
+import base64
+import json
 import pathlib
 import shutil
 import sys
@@ -17,14 +19,13 @@ def main(out):
         raise SystemExit("data/derived/site.json missing: run build_derived.py first")
     shutil.copy(src, out / "site.json")
     icons = DATA / "icons"
-    n = 0
+    pack = {}
     if icons.exists():
-        for f in icons.rglob("*.webp"):
-            dest = out / "icons" / f.relative_to(icons)
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy(f, dest)
-            n += 1
-    print(f"site ready in {out}: {n} icons")
+        for f in sorted(icons.rglob("*.webp")):
+            key = f"{f.parent.name}/{f.stem}"
+            pack[key] = "data:image/webp;base64," + base64.b64encode(f.read_bytes()).decode()
+    (out / "icons.json").write_text(json.dumps(pack, separators=(",", ":")), encoding="utf-8")
+    print(f"site ready in {out}: {len(pack)} icons packed")
 
 
 if __name__ == "__main__":
