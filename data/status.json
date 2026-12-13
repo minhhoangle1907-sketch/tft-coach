@@ -1,0 +1,17 @@
+{
+ "static": {
+  "ok": true,
+  "changed": true,
+  "version": "16.24.8469498+branch.releases-16-24.content.release",
+  "set": 18,
+  "champions": 0,
+  "traits": 36,
+  "has_vi": true,
+  "at": "2026-12-13T08:38:27Z"
+ },
+ "matches": {
+  "ok": false,
+  "error": "0 chưa có RIOT_API_KEY trong Secrets",
+  "at": "2026-12-13T08:38:27Z"
+ }
+}
