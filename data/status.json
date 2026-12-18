@@ -7,13 +7,13 @@
   "champions": 74,
   "traits": 36,
   "has_vi": true,
-  "at": "2026-12-18T05:36:00Z",
+  "at": "2026-12-18T12:58:56Z",
   "prefix": "DA",
   "components": 10
  },
  "matches": {
   "ok": false,
   "error": "0 chưa có RIOT_API_KEY trong Secrets",
-  "at": "2026-12-18T05:36:00Z"
+  "at": "2026-12-18T12:58:56Z"
  }
 }
